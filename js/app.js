@@ -945,7 +945,7 @@ document.getElementById("btn-test-notif").addEventListener("click", async () => 
       return showToast("Permissão necessária para mostrar o teste.");
     }
   }
-  const title = appState.settings.discreetMode ? "Meu Ciclo" : "Teste de Lembrete";
+  const title = appState.settings.discreetMode ? "Lembrete pessoal" : "Teste de Lembrete";
   const body = appState.settings.discreetMode
     ? appState.settings.discreetTitle
     : "As notificações do aplicativo estão funcionando!";

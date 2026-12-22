@@ -13,7 +13,7 @@ export function createDefaultState() {
       notifyDaysBefore: 2,
       notifyForgotEndDays: 8,
       discreetMode: true,
-      discreetTitle: "Lembrete pessoal — confira seu app",
+      discreetTitle: "Confira seu app quando puder",
       pillReminderEnabled: false,
       pillReminderTime: "09:00",
       notificationsEnabled: false,

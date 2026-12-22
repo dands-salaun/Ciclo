@@ -129,7 +129,7 @@ export function evaluatePendingNotification(state, todayIso = todayLocalISO(), n
     if (lastKey !== key) {
       return {
         key,
-        title: discreet ? "Meu Ciclo" : "Confirmar fim do ciclo",
+        title: discreet ? "Lembrete pessoal" : "Confirmar fim do ciclo",
         body: discreet
           ? state.settings.discreetTitle
           : `Já se passaram ${status.dayOfPeriod} dias desde o início. A menstruação já terminou?`
@@ -152,7 +152,7 @@ export function evaluatePendingNotification(state, todayIso = todayLocalISO(), n
           : `Faltam cerca de ${status.daysUntilNext} ${status.daysUntilNext === 1 ? "dia" : "dias"} para a próxima menstruação.`;
       return {
         key,
-        title: discreet ? "Meu Ciclo" : "Previsão do ciclo",
+        title: discreet ? "Lembrete pessoal" : "Previsão do ciclo",
         body: discreet ? state.settings.discreetTitle : bodyExplicit
       };
     }
@@ -168,7 +168,7 @@ export function evaluatePendingNotification(state, todayIso = todayLocalISO(), n
         if (lastKey !== key) {
           return {
             key,
-            title: discreet ? "Lembrete diário" : "Lembrete de medicação",
+            title: discreet ? "Lembrete pessoal" : "Lembrete de medicação",
             body: discreet ? state.settings.discreetTitle : "Hora do seu cuidado diário programado."
           };
         }
