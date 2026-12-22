@@ -131,7 +131,6 @@ button, input, select {
 .app-shell {
   max-width: 520px;
   margin: 0 auto;
-  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   padding-bottom: calc(64px + env(safe-area-inset-bottom));
