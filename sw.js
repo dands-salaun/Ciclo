@@ -1,4 +1,4 @@
-const CACHE_NAME = "meu-ciclo-v12";
+const CACHE_NAME = "meu-ciclo-v13";
 const PENDING_REMINDER_CACHE = "meu-ciclo-pending";
 const PENDING_REMINDER_KEY = "./__pending_reminder__";
 const ASSETS = [
@@ -29,7 +29,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key !== CACHE_NAME && key !== PENDING_REMINDER_CACHE)
           .map((key) => caches.delete(key))
       )
     )
@@ -45,14 +45,19 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response && response.status === 200 && response.type === "basic") {
+        if (!response || !response.ok) {
+          throw new Error("Bad network response");
+        }
+        if (response.type === "basic") {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         }
         return response;
       })
       .catch(() =>
-        caches.match(event.request).then((cached) => cached || caches.match("./index.html"))
+        caches.match(event.request, { ignoreSearch: true }).then(
+          (cached) => cached || (event.request.mode === "navigate" ? caches.match("./index.html") : undefined)
+        )
       )
   );
 });
