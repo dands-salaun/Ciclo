@@ -184,7 +184,7 @@ function renderStatusStrip() {
   if (status.phase === "empty") {
     badgeText = "Primeiro passo";
     titleText = "Bem-vinda ao seu diário";
-    subtitleText = "Toque ou segure um dia no calendário para começar.";
+    subtitleText = "Registre seu último ciclo para começar suas previsões.";
     quickBtnHtml = `<button id="btn-strip-start-today" class="btn btn-primary btn-sm" type="button">Começou hoje</button>`;
   } else if (status.isOnPeriod) {
     badgeText = "Menstruação ativa";
@@ -193,7 +193,7 @@ function renderStatusStrip() {
     subtitleText =
       predEnd >= todayIso
         ? `Término previsto por volta de ${formatDateBR(predEnd)}.`
-        : "Segure um dia ou toque ao lado quando terminar.";
+        : "Quando terminar, toque ao lado ou no último dia no calendário.";
     quickBtnHtml = `<button id="btn-strip-end-today" class="btn btn-primary btn-sm" type="button">Terminou hoje</button>`;
   } else {
     if (status.phase === "late") {
@@ -1113,61 +1113,72 @@ document.getElementById("btn-reset-all").addEventListener("click", () => {
 });
 
 /* ---------------- PWA INSTALL & NOTIFICATIONS ---------------- */
-function isAppInstalled() {
-  const standalone =
+function isStandaloneMode() {
+  return (
     window.matchMedia("(display-mode: standalone)").matches ||
-    navigator.standalone === true;
-  return standalone || (!deferredInstallPrompt && localStorage.getItem("meu_ciclo_installed") === "1");
+    navigator.standalone === true
+  );
+}
+
+async function promptOrShowInstallGuide() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    if (outcome === "accepted") {
+      deferredInstallPrompt = null;
+      renderInstallSection();
+    }
+    return;
+  }
+  // Switch to Ajustes and scroll to the install card for manual browser steps
+  const settingsNav = document.querySelector('.nav-item[data-tab="settings"]');
+  if (settingsNav) settingsNav.click();
+  const card = document.getElementById("settings-install-card");
+  if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 function renderInstallSection() {
   const statusEl = document.getElementById("install-status-text");
   const installBtn = document.getElementById("btn-install-app");
   const guideEl = document.getElementById("install-manual-guide");
+  const topInstallBtn = document.getElementById("btn-install-top");
   if (!statusEl || !installBtn || !guideEl) return;
 
-  if (isAppInstalled()) {
+  if (isStandaloneMode()) {
     statusEl.textContent = "✓ Aplicativo já instalado neste aparelho.";
     statusEl.style.color = "var(--sage)";
     installBtn.classList.add("hidden");
     guideEl.classList.add("hidden");
+    if (topInstallBtn) topInstallBtn.classList.add("hidden");
   } else if (deferredInstallPrompt) {
     statusEl.textContent = "Ainda não instalado. Toque abaixo para adicionar na tela inicial e usar sem internet.";
     statusEl.style.color = "";
     installBtn.classList.remove("hidden");
     guideEl.classList.remove("hidden");
+    if (topInstallBtn) topInstallBtn.classList.remove("hidden");
   } else {
     statusEl.textContent = "Aberto pelo navegador (ainda não instalado). Siga os passos abaixo:";
     statusEl.style.color = "";
     installBtn.classList.add("hidden");
     guideEl.classList.remove("hidden");
+    if (topInstallBtn) topInstallBtn.classList.remove("hidden");
   }
 }
 
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
-  localStorage.removeItem("meu_ciclo_installed");
   deferredInstallPrompt = e;
   renderInstallSection();
 });
 
 window.addEventListener("appinstalled", () => {
-  localStorage.setItem("meu_ciclo_installed", "1");
   deferredInstallPrompt = null;
   renderInstallSection();
   showToast("Aplicativo instalado!");
 });
 
-document.getElementById("btn-install-app").addEventListener("click", async () => {
-  if (!deferredInstallPrompt) return;
-  deferredInstallPrompt.prompt();
-  const { outcome } = await deferredInstallPrompt.userChoice;
-  if (outcome === "accepted") {
-    localStorage.setItem("meu_ciclo_installed", "1");
-    deferredInstallPrompt = null;
-    renderInstallSection();
-  }
-});
+document.getElementById("btn-install-top").addEventListener("click", promptOrShowInstallGuide);
+document.getElementById("btn-install-app").addEventListener("click", promptOrShowInstallGuide);
 
 async function checkAndNotify() {
   const pending = evaluatePendingNotification(appState, todayLocalISO(), new Date());
