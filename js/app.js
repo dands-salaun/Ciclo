@@ -290,16 +290,20 @@ function openDayActionMenu(cell) {
   if (log?.mood) details.push(`Humor: ${escapeHtml(log.mood)}`);
   if (log?.note) details.push(`Nota: "${escapeHtml(log.note)}"`);
 
+  const hasNotes = details.length > 0;
+  const useSageHighlight = hasNotes || cell.isOvulation || cell.isFertile;
+  const noteBtnLabel = hasNotes ? "📝 Editar anotação do dia" : "📝 Anotar fluxo, sintomas ou nota";
+
   openModal(formatDateBR(iso, true), (container) => {
     container.innerHTML = `
-      <div class="day-sheet-meta">
+      <div class="day-sheet-meta${useSageHighlight ? " has-sage" : ""}">
         <p class="muted-sm">${tags.length ? tags.join(" • ") : "Sem eventos do ciclo marcados neste dia."}</p>
-        ${details.length ? `<p class="muted-sm">${details.join(" • ")}</p>` : ""}
+        ${hasNotes ? `<strong style="font-size:0.86rem; margin-top:2px;">📝 Anotações do dia</strong><p class="muted-sm">${details.join(" • ")}</p>` : ""}
       </div>
       <div class="quick-action-list">
         <button id="qa-start" type="button" class="btn btn-secondary quick-action-btn">🩸 Marcar início da menstruação</button>
         <button id="qa-end" type="button" class="btn btn-secondary quick-action-btn">✓ Marcar término da menstruação</button>
-        <button id="qa-note" type="button" class="btn btn-primary quick-action-btn">📝 Anotar fluxo, sintomas ou nota</button>
+        <button id="qa-note" type="button" class="btn btn-primary quick-action-btn">${noteBtnLabel}</button>
       </div>
     `;
 

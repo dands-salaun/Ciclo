@@ -948,3 +948,14 @@ select {
   flex-direction: column;
   gap: 4px;
 }
+
+.day-sheet-meta.has-sage {
+  background: var(--sage-soft);
+  border-color: #b7d2c2;
+  color: #264232;
+}
+
+.day-sheet-meta.has-sage .muted-sm,
+.day-sheet-meta.has-sage strong {
+  color: #264232;
+}
