@@ -53,27 +53,14 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <button id="btn-install-top" class="chip-btn hidden" type="button">Instalar</button>
         <button id="btn-lock-now" class="icon-btn hidden" type="button" title="Bloquear agora" aria-label="Bloquear agora">🔒</button>
       </div>
     </header>
 
-    <!-- Banner de Instalação -->
-    <div id="install-banner" class="install-banner hidden">
-      <div>
-        <strong>Instalar no celular</strong>
-        <p id="install-banner-text" class="muted-sm">Adicione na tela inicial para usar como aplicativo e sem internet.</p>
-      </div>
-      <div class="install-banner-actions">
-        <button id="btn-install-banner" class="btn btn-primary btn-sm" type="button">Instalar</button>
-        <button id="btn-dismiss-install" class="btn btn-ghost btn-sm" type="button">Depois</button>
-      </div>
-    </div>
-
     <main class="main-content">
-      <!-- ABA 1: HOJE -->
-      <section id="tab-today" class="tab-panel active" aria-label="Resumo de hoje">
-        <div id="today-hero" class="card hero-card"></div>
+      <!-- ABA 1: CALENDÁRIO (TELA INICIAL) -->
+      <section id="tab-calendar" class="tab-panel active" aria-label="Calendário">
+        <div id="calendar-status-strip" class="card status-strip"></div>
 
         <div id="forgot-end-banner" class="alert-card hidden">
           <div>
@@ -93,60 +80,13 @@
           </div>
         </div>
 
-        <section class="card">
-          <div class="section-head">
-            <h2>Como você está hoje?</h2>
-            <span id="today-date-label" class="muted-sm"></span>
-          </div>
-
-          <div class="field-group">
-            <span class="field-label">Intensidade do fluxo</span>
-            <div class="chip-row" id="today-flow-chips">
-              <button type="button" class="select-chip" data-flow="light">Leve</button>
-              <button type="button" class="select-chip" data-flow="medium">Médio</button>
-              <button type="button" class="select-chip" data-flow="heavy">Intenso</button>
-            </div>
-          </div>
-
-          <div class="field-group">
-            <span class="field-label">Sintomas</span>
-            <div class="chip-row" id="today-symptom-chips">
-              <button type="button" class="select-chip" data-symptom="Cólica">Cólica</button>
-              <button type="button" class="select-chip" data-symptom="Dor de cabeça">Dor de cabeça</button>
-              <button type="button" class="select-chip" data-symptom="Inchaço">Inchaço</button>
-              <button type="button" class="select-chip" data-symptom="Cansaço">Cansaço</button>
-              <button type="button" class="select-chip" data-symptom="Sensibilidade">Sensibilidade</button>
-              <button type="button" class="select-chip" data-symptom="Acne">Acne</button>
-            </div>
-          </div>
-
-          <div class="field-group">
-            <span class="field-label">Humor</span>
-            <div class="chip-row" id="today-mood-chips">
-              <button type="button" class="select-chip" data-mood="Calma">Calma</button>
-              <button type="button" class="select-chip" data-mood="Disposta">Disposta</button>
-              <button type="button" class="select-chip" data-mood="Sensível">Sensível</button>
-              <button type="button" class="select-chip" data-mood="Irritada">Irritada</button>
-              <button type="button" class="select-chip" data-mood="Triste">Triste</button>
-            </div>
-          </div>
-
-          <div class="field-group">
-            <label class="field-label" for="today-note">Anotação rápida</label>
-            <div class="note-row">
-              <input id="today-note" type="text" maxlength="300" placeholder="Ex: tomei chá, dormi mal..." />
-              <button id="btn-save-today-note" class="btn btn-secondary btn-sm" type="button">Salvar</button>
-            </div>
-          </div>
-        </section>
-      </section>
-
-      <!-- ABA 2: CALENDÁRIO -->
-      <section id="tab-calendar" class="tab-panel" aria-label="Calendário">
         <div class="card">
           <div class="cal-header">
             <button id="btn-cal-prev" class="icon-btn" type="button" aria-label="Mês anterior">‹</button>
-            <h2 id="cal-month-label"></h2>
+            <div class="cal-title-group">
+              <h2 id="cal-month-label"></h2>
+              <button id="btn-cal-today" class="btn btn-ghost btn-sm hidden" type="button">Ir para hoje</button>
+            </div>
             <button id="btn-cal-next" class="icon-btn" type="button" aria-label="Próximo mês">›</button>
           </div>
 
@@ -154,6 +94,8 @@
             <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
           </div>
           <div id="cal-grid" class="cal-grid"></div>
+
+          <p class="cal-hint muted-sm">Toque em um dia para ver ou segure para abrir ações rápidas.</p>
 
           <div class="cal-legend">
             <span><i class="dot dot-period"></i> Menstruação</span>
@@ -164,7 +106,7 @@
         </div>
 
         <div id="cal-day-detail" class="card">
-          <p class="muted">Toque em qualquer dia do calendário para ver detalhes ou ajustar datas.</p>
+          <p class="muted">Toque em qualquer dia do calendário para ver detalhes ou registrar.</p>
         </div>
       </section>
 
@@ -321,10 +263,12 @@
           </div>
         </section>
 
-        <!-- Como instalar no celular -->
+        <!-- Instalação no celular -->
         <section class="card">
-          <h2>Como instalar no celular</h2>
-          <div class="guide-steps">
+          <h2>Instalação no celular</h2>
+          <p id="install-status-text" class="muted-sm"></p>
+          <button id="btn-install-app" class="btn btn-primary btn-full hidden" type="button" style="margin-top: 10px;">Instalar aplicativo</button>
+          <div id="install-manual-guide" class="guide-steps" style="margin-top: 10px;">
             <p><strong>Android (Chrome):</strong> Toque no menu <strong>⋮</strong> e depois em <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong>.</p>
             <p><strong>iPhone (Safari):</strong> Toque no botão <strong>Compartilhar</strong> (quadrado com seta para cima) e escolha <strong>"Adicionar à Tela de Início"</strong>.</p>
           </div>
@@ -336,11 +280,7 @@
 
     <!-- Navegação Inferior -->
     <nav class="bottom-nav" aria-label="Menu principal">
-      <button type="button" class="nav-item active" data-tab="today">
-        <span class="nav-icon" aria-hidden="true">☀</span>
-        <span>Hoje</span>
-      </button>
-      <button type="button" class="nav-item" data-tab="calendar">
+      <button type="button" class="nav-item active" data-tab="calendar">
         <span class="nav-icon" aria-hidden="true">📅</span>
         <span>Calendário</span>
       </button>

@@ -29,7 +29,7 @@ const storage = createStorageAdapter();
 
 let appState = createDefaultState();
 let activePin = null;
-let currentTab = "today";
+let currentTab = "calendar";
 let calYear;
 let calMonth;
 let selectedCalIso = todayLocalISO();
@@ -158,133 +158,7 @@ document.querySelectorAll(".nav-item").forEach((btn) => {
   });
 });
 
-/* ---------------- TODAY TAB ---------------- */
-function renderToday() {
-  const todayIso = todayLocalISO();
-  const status = getCycleStatus(appState, todayIso);
-  const hero = document.getElementById("today-hero");
-
-  let badgeText = "Seu ciclo";
-  let badgeClass = "";
-  let titleText = "";
-  let subtitleText = "";
-  let primaryBtnHtml = "";
-  let secondaryBtnHtml = "";
-
-  if (status.phase === "empty") {
-    badgeText = "Primeiro passo";
-    titleText = "Bem-vinda ao seu diário";
-    subtitleText = "Registre o início da sua última ou atual menstruação para calcular suas previsões.";
-    primaryBtnHtml = `<button id="btn-hero-start-today" class="btn btn-primary btn-full" type="button">Menstruação começou hoje</button>`;
-    secondaryBtnHtml = `<button id="btn-hero-pick-date" class="btn btn-secondary btn-full" type="button">Informar outra data</button>`;
-  } else if (status.isOnPeriod) {
-    badgeText = "Menstruação ativa";
-    titleText = `${status.dayOfPeriod}º dia de menstruação`;
-    const predEnd = addDays(status.activeCycle.startDate, status.stats.avgPeriodLength - 1);
-    subtitleText =
-      predEnd >= todayIso
-        ? `Previsão de término por volta de ${formatDateBR(predEnd)}.`
-        : "Quando terminar, toque abaixo para encerrar este ciclo.";
-    primaryBtnHtml = `<button id="btn-hero-end-today" class="btn btn-primary btn-full" type="button">Menstruação terminou hoje</button>`;
-    secondaryBtnHtml = `<button id="btn-hero-pick-end" class="btn btn-secondary btn-full" type="button">Terminou em outro dia / ajustar início</button>`;
-  } else {
-    if (status.phase === "late") {
-      badgeText = "Atenção suave";
-      badgeClass = "amber";
-      titleText = `${status.daysLate} ${status.daysLate === 1 ? "dia" : "dias"} após a previsão`;
-      subtitleText = `Previsão era ${formatDateBR(status.nextPeriodStart)}. Ciclos variam naturalmente; marque abaixo quando começar.`;
-    } else if (status.phase === "due_today") {
-      badgeText = "Previsão para hoje";
-      titleText = "Ciclo previsto para hoje";
-      subtitleText = `${status.cycleDay}º dia do ciclo atual.`;
-    } else if (status.phase === "fertile") {
-      badgeText = "Janela fértil estimada";
-      badgeClass = "sage";
-      titleText = `Faltam cerca de ${status.daysUntilNext} dias`;
-      subtitleText = `${status.cycleDay}º dia do ciclo • Próxima prevista em ${formatDateBR(status.nextPeriodStart)}.`;
-    } else {
-      badgeText = `${status.cycleDay}º dia do ciclo`;
-      titleText = `Faltam cerca de ${status.daysUntilNext} ${status.daysUntilNext === 1 ? "dia" : "dias"}`;
-      subtitleText = `Próxima menstruação prevista para ${formatDateBR(status.nextPeriodStart)}.`;
-    }
-
-    primaryBtnHtml = `<button id="btn-hero-start-today" class="btn btn-primary btn-full" type="button">Menstruação começou hoje</button>`;
-    secondaryBtnHtml = `<button id="btn-hero-pick-date" class="btn btn-secondary btn-full" type="button">Começou ontem / outro dia</button>`;
-  }
-
-  hero.innerHTML = `
-    <span class="hero-badge ${badgeClass}">${badgeText}</span>
-    <h1 class="hero-title">${titleText}</h1>
-    <p class="hero-subtitle">${subtitleText}</p>
-    <div class="hero-actions">
-      ${primaryBtnHtml}
-      ${secondaryBtnHtml}
-    </div>
-  `;
-
-  // Bind Hero actions
-  const btnStartToday = document.getElementById("btn-hero-start-today");
-  if (btnStartToday) {
-    btnStartToday.addEventListener("click", async () => {
-      await persistState(startPeriod(appState, todayIso));
-      showToast("Início marcado para hoje.");
-    });
-  }
-
-  const btnPickDate = document.getElementById("btn-hero-pick-date");
-  if (btnPickDate) {
-    btnPickDate.addEventListener("click", () => openStartDateModal(todayIso));
-  }
-
-  const btnEndToday = document.getElementById("btn-hero-end-today");
-  if (btnEndToday) {
-    btnEndToday.addEventListener("click", async () => {
-      try {
-        await persistState(endPeriod(appState, todayIso));
-        showToast("Término registrado!");
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-  }
-
-  const btnPickEnd = document.getElementById("btn-hero-pick-end");
-  if (btnPickEnd) {
-    btnPickEnd.addEventListener("click", () => openEditCycleModal(status.activeCycle));
-  }
-
-  // Forgot-end banner
-  const forgotBanner = document.getElementById("forgot-end-banner");
-  forgotBanner.classList.toggle("hidden", !status.possiblyForgotEnd);
-
-  // Daily pill card
-  const pillCard = document.getElementById("pill-card");
-  pillCard.classList.toggle("hidden", !appState.settings.pillReminderEnabled);
-  if (appState.settings.pillReminderEnabled) {
-    const taken = Boolean(appState.logs[todayIso]?.pillTaken);
-    document.getElementById("pill-status-text").textContent = taken
-      ? "Marcado como tomado hoje ✓"
-      : `Horário programado: ${appState.settings.pillReminderTime}`;
-    const btnPill = document.getElementById("btn-toggle-pill-today");
-    btnPill.textContent = taken ? "Desmarcar" : "Marcar hoje";
-  }
-
-  // Daily log section
-  document.getElementById("today-date-label").textContent = formatDateBR(todayIso);
-  const log = appState.logs[todayIso] || { flow: null, symptoms: [], mood: null, note: "" };
-
-  document.querySelectorAll("#today-flow-chips .select-chip").forEach((chip) => {
-    chip.classList.toggle("active", log.flow === chip.dataset.flow);
-  });
-  document.querySelectorAll("#today-symptom-chips .select-chip").forEach((chip) => {
-    chip.classList.toggle("active", (log.symptoms || []).includes(chip.dataset.symptom));
-  });
-  document.querySelectorAll("#today-mood-chips .select-chip").forEach((chip) => {
-    chip.classList.toggle("active", log.mood === chip.dataset.mood);
-  });
-  document.getElementById("today-note").value = log.note || "";
-}
-
+/* ---------------- STATUS STRIP & DAY LOGS ---------------- */
 function getOrCreateLog(iso) {
   const existing = appState.logs[iso] || { flow: null, symptoms: [], mood: null, note: "", pillTaken: false };
   return {
@@ -296,45 +170,97 @@ function getOrCreateLog(iso) {
   };
 }
 
-document.getElementById("today-flow-chips").addEventListener("click", async (e) => {
-  const btn = e.target.closest(".select-chip");
-  if (!btn) return;
-  const iso = todayLocalISO();
-  const log = getOrCreateLog(iso);
-  log.flow = log.flow === btn.dataset.flow ? null : btn.dataset.flow;
-  await persistState({ ...appState, logs: { ...appState.logs, [iso]: log } });
-});
+function renderStatusStrip() {
+  const todayIso = todayLocalISO();
+  const status = getCycleStatus(appState, todayIso);
+  const strip = document.getElementById("calendar-status-strip");
 
-document.getElementById("today-symptom-chips").addEventListener("click", async (e) => {
-  const btn = e.target.closest(".select-chip");
-  if (!btn) return;
-  const iso = todayLocalISO();
-  const log = getOrCreateLog(iso);
-  const sym = btn.dataset.symptom;
-  if (log.symptoms.includes(sym)) {
-    log.symptoms = log.symptoms.filter((s) => s !== sym);
+  let badgeText = "Seu ciclo";
+  let badgeClass = "";
+  let titleText = "";
+  let subtitleText = "";
+  let quickBtnHtml = "";
+
+  if (status.phase === "empty") {
+    badgeText = "Primeiro passo";
+    titleText = "Bem-vinda ao seu diário";
+    subtitleText = "Toque ou segure um dia no calendário para começar.";
+    quickBtnHtml = `<button id="btn-strip-start-today" class="btn btn-primary btn-sm" type="button">Começou hoje</button>`;
+  } else if (status.isOnPeriod) {
+    badgeText = "Menstruação ativa";
+    titleText = `${status.dayOfPeriod}º dia de menstruação`;
+    const predEnd = addDays(status.activeCycle.startDate, status.stats.avgPeriodLength - 1);
+    subtitleText =
+      predEnd >= todayIso
+        ? `Término previsto por volta de ${formatDateBR(predEnd)}.`
+        : "Segure um dia ou toque ao lado quando terminar.";
+    quickBtnHtml = `<button id="btn-strip-end-today" class="btn btn-primary btn-sm" type="button">Terminou hoje</button>`;
   } else {
-    log.symptoms.push(sym);
+    if (status.phase === "late") {
+      badgeText = "Atenção suave";
+      badgeClass = "amber";
+      titleText = `${status.daysLate} ${status.daysLate === 1 ? "dia" : "dias"} após a previsão`;
+      subtitleText = `Previsão era ${formatDateBR(status.nextPeriodStart)}.`;
+    } else if (status.phase === "due_today") {
+      badgeText = "Previsão para hoje";
+      titleText = "Ciclo previsto para hoje";
+      subtitleText = `${status.cycleDay}º dia do ciclo atual.`;
+    } else if (status.phase === "fertile") {
+      badgeText = "Janela fértil";
+      badgeClass = "sage";
+      titleText = `Faltam cerca de ${status.daysUntilNext} dias`;
+      subtitleText = `Próxima prevista em ${formatDateBR(status.nextPeriodStart)}.`;
+    } else {
+      badgeText = `${status.cycleDay}º dia do ciclo`;
+      titleText = `Faltam cerca de ${status.daysUntilNext} ${status.daysUntilNext === 1 ? "dia" : "dias"}`;
+      subtitleText = `Próxima prevista em ${formatDateBR(status.nextPeriodStart)}.`;
+    }
+    quickBtnHtml = `<button id="btn-strip-start-today" class="btn btn-secondary btn-sm" type="button">Começou hoje</button>`;
   }
-  await persistState({ ...appState, logs: { ...appState.logs, [iso]: log } });
-});
 
-document.getElementById("today-mood-chips").addEventListener("click", async (e) => {
-  const btn = e.target.closest(".select-chip");
-  if (!btn) return;
-  const iso = todayLocalISO();
-  const log = getOrCreateLog(iso);
-  log.mood = log.mood === btn.dataset.mood ? null : btn.dataset.mood;
-  await persistState({ ...appState, logs: { ...appState.logs, [iso]: log } });
-});
+  strip.innerHTML = `
+    <div class="status-strip-main">
+      <span class="hero-badge ${badgeClass}" style="align-self:flex-start; margin-bottom:2px;">${badgeText}</span>
+      <p class="status-strip-title">${titleText}</p>
+      <p class="muted-sm">${subtitleText}</p>
+    </div>
+    ${quickBtnHtml}
+  `;
 
-document.getElementById("btn-save-today-note").addEventListener("click", async () => {
-  const iso = todayLocalISO();
-  const log = getOrCreateLog(iso);
-  log.note = document.getElementById("today-note").value.trim();
-  await persistState({ ...appState, logs: { ...appState.logs, [iso]: log } });
-  showToast("Anotação salva.");
-});
+  const btnStart = strip.querySelector("#btn-strip-start-today");
+  if (btnStart) {
+    btnStart.addEventListener("click", async () => {
+      selectedCalIso = todayIso;
+      await persistState(startPeriod(appState, todayIso));
+      showToast("Início marcado para hoje.");
+    });
+  }
+
+  const btnEnd = strip.querySelector("#btn-strip-end-today");
+  if (btnEnd) {
+    btnEnd.addEventListener("click", async () => {
+      try {
+        selectedCalIso = todayIso;
+        await persistState(endPeriod(appState, todayIso));
+        showToast("Término marcado para hoje!");
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  }
+
+  document.getElementById("forgot-end-banner").classList.toggle("hidden", !status.possiblyForgotEnd);
+
+  const pillCard = document.getElementById("pill-card");
+  pillCard.classList.toggle("hidden", !appState.settings.pillReminderEnabled);
+  if (appState.settings.pillReminderEnabled) {
+    const taken = Boolean(appState.logs[todayIso]?.pillTaken);
+    document.getElementById("pill-status-text").textContent = taken
+      ? "Marcado como tomado hoje ✓"
+      : `Horário programado: ${appState.settings.pillReminderTime}`;
+    document.getElementById("btn-toggle-pill-today").textContent = taken ? "Desmarcar" : "Marcar hoje";
+  }
+}
 
 document.getElementById("btn-toggle-pill-today").addEventListener("click", async () => {
   const iso = todayLocalISO();
@@ -348,33 +274,316 @@ document.getElementById("btn-quick-end").addEventListener("click", () => {
   if (status.activeCycle) openEditCycleModal(status.activeCycle);
 });
 
-function openStartDateModal(defaultDate) {
-  openModal("Registrar início da menstruação", (container) => {
+function openDayActionMenu(iso) {
+  openModal(formatDateBR(iso, true), (container) => {
     container.innerHTML = `
-      <label class="stack-field">
-        <span>Data de início</span>
-        <input id="modal-start-date" type="date" value="${defaultDate}" max="${todayLocalISO()}" />
-      </label>
-      <label class="stack-field">
-        <span>Data de término (opcional — deixe em branco se ainda estiver menstruada)</span>
-        <input id="modal-end-date" type="date" max="${todayLocalISO()}" />
-      </label>
-      <div class="modal-actions">
-        <button id="modal-yesterday" type="button" class="btn btn-secondary btn-sm">Foi ontem</button>
-        <button id="modal-save-start" type="button" class="btn btn-primary btn-sm">Salvar</button>
+      <p class="muted-sm">O que você quer registrar neste dia?</p>
+      <div class="quick-action-list">
+        <button id="qa-start" type="button" class="btn btn-secondary quick-action-btn">🩸 Marcar início da menstruação</button>
+        <button id="qa-end" type="button" class="btn btn-secondary quick-action-btn">✓ Marcar término da menstruação</button>
+        <button id="qa-note" type="button" class="btn btn-primary quick-action-btn">📝 Anotar fluxo, sintomas ou nota</button>
       </div>
     `;
 
-    container.querySelector("#modal-yesterday").addEventListener("click", () => {
-      container.querySelector("#modal-start-date").value = addDays(todayLocalISO(), -1);
+    container.querySelector("#qa-start").addEventListener("click", async () => {
+      await persistState(startPeriod(appState, iso));
+      closeModal();
+      showToast(`Início marcado em ${formatDateBR(iso)}.`);
     });
 
-    container.querySelector("#modal-save-start").addEventListener("click", async () => {
-      const start = container.querySelector("#modal-start-date").value;
-      const end = container.querySelector("#modal-end-date").value || null;
-      if (!start) return showToast("Escolha uma data de início.");
+    container.querySelector("#qa-end").addEventListener("click", async () => {
       try {
-        await persistState(startPeriod(appState, start, end));
+        await persistState(endPeriod(appState, iso));
+        closeModal();
+        showToast(`Término marcado em ${formatDateBR(iso)}.`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    container.querySelector("#qa-note").addEventListener("click", () => {
+      closeModal();
+      openDayLogModal(iso);
+    });
+  });
+}
+
+function openDayLogModal(iso) {
+  const draft = getOrCreateLog(iso);
+  const flowOptions = [
+    { value: "light", label: "Leve" },
+    { value: "medium", label: "Médio" },
+    { value: "heavy", label: "Intenso" }
+  ];
+  const symptomOptions = ["Cólica", "Dor de cabeça", "Inchaço", "Cansaço", "Sensibilidade", "Acne"];
+  const moodOptions = ["Calma", "Disposta", "Sensível", "Irritada", "Triste"];
+
+  openModal(`Anotar dia • ${formatDateBR(iso)}`, (container) => {
+    container.innerHTML = `
+      <div class="field-group" style="margin-top:0;">
+        <span class="field-label">Intensidade do fluxo</span>
+        <div class="chip-row" id="modal-flow-chips"></div>
+      </div>
+      <div class="field-group">
+        <span class="field-label">Sintomas</span>
+        <div class="chip-row" id="modal-symptom-chips"></div>
+      </div>
+      <div class="field-group">
+        <span class="field-label">Humor</span>
+        <div class="chip-row" id="modal-mood-chips"></div>
+      </div>
+      <label class="stack-field">
+        <span>Anotação rápida</span>
+        <input id="modal-day-note" type="text" maxlength="300" placeholder="Ex: tomei chá, dormi mal..." />
+      </label>
+      <div class="modal-actions">
+        <button id="modal-day-clear" type="button" class="btn btn-ghost btn-sm">Limpar dia</button>
+        <button id="modal-day-save" type="button" class="btn btn-primary btn-sm">Salvar</button>
+      </div>
+    `;
+
+    const flowHost = container.querySelector("#modal-flow-chips");
+    const symHost = container.querySelector("#modal-symptom-chips");
+    const moodHost = container.querySelector("#modal-mood-chips");
+    const noteInput = container.querySelector("#modal-day-note");
+    noteInput.value = draft.note || "";
+
+    function renderChips() {
+      flowHost.innerHTML = "";
+      for (const opt of flowOptions) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `select-chip${draft.flow === opt.value ? " active" : ""}`;
+        b.textContent = opt.label;
+        b.addEventListener("click", () => {
+          draft.flow = draft.flow === opt.value ? null : opt.value;
+          renderChips();
+        });
+        flowHost.appendChild(b);
+      }
+
+      symHost.innerHTML = "";
+      for (const sym of symptomOptions) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `select-chip${draft.symptoms.includes(sym) ? " active" : ""}`;
+        b.textContent = sym;
+        b.addEventListener("click", () => {
+          if (draft.symptoms.includes(sym)) {
+            draft.symptoms = draft.symptoms.filter((s) => s !== sym);
+          } else {
+            draft.symptoms.push(sym);
+          }
+          renderChips();
+        });
+        symHost.appendChild(b);
+      }
+
+      moodHost.innerHTML = "";
+      for (const mood of moodOptions) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `select-chip${draft.mood === mood ? " active" : ""}`;
+        b.textContent = mood;
+        b.addEventListener("click", () => {
+          draft.mood = draft.mood === mood ? null : mood;
+          renderChips();
+        });
+        moodHost.appendChild(b);
+      }
+    }
+
+    renderChips();
+
+    container.querySelector("#modal-day-clear").addEventListener("click", async () => {
+      const nextLogs = { ...appState.logs };
+      delete nextLogs[iso];
+      await persistState({ ...appState, logs: nextLogs });
+      closeModal();
+      showToast("Anotações do dia removidas.");
+    });
+
+    container.querySelector("#modal-day-save").addEventListener("click", async () => {
+      draft.note = noteInput.value.trim();
+      await persistState({ ...appState, logs: { ...appState.logs, [iso]: draft } });
+      closeModal();
+      showToast("Registro salvo!");
+    });
+  });
+}
+
+function mountCycleRangePicker(container, { initialStart, initialEnd = null, maxDate = todayLocalISO() }) {
+  let startDate = initialStart || null;
+  let endDate = initialEnd || null;
+
+  const anchor = startDate || todayLocalISO();
+  let viewYear = Number(anchor.slice(0, 4));
+  let viewMonth = Number(anchor.slice(5, 7));
+
+  container.innerHTML = `
+    <div class="picker-summary">
+      <div>
+        <strong id="picker-summary-text"></strong>
+        <p class="muted-sm">Toque no dia de início e, se já terminou, toque também no último dia.</p>
+      </div>
+      <button id="picker-clear-end" type="button" class="btn btn-ghost btn-sm hidden">Limpar fim</button>
+    </div>
+    <div class="picker-cal">
+      <div class="cal-header">
+        <button id="picker-prev" class="icon-btn" type="button" aria-label="Mês anterior">‹</button>
+        <h3 id="picker-month-label"></h3>
+        <button id="picker-next" class="icon-btn" type="button" aria-label="Próximo mês">›</button>
+      </div>
+      <div class="cal-weekdays" aria-hidden="true">
+        <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+      </div>
+      <div id="picker-grid" class="cal-grid"></div>
+    </div>
+  `;
+
+  const summaryEl = container.querySelector("#picker-summary-text");
+  const clearEndBtn = container.querySelector("#picker-clear-end");
+  const monthLabelEl = container.querySelector("#picker-month-label");
+  const gridEl = container.querySelector("#picker-grid");
+
+  function render() {
+    if (!startDate) {
+      summaryEl.textContent = "Escolha o dia de início no calendário";
+    } else if (endDate) {
+      const days = diffDays(startDate, endDate) + 1;
+      summaryEl.textContent = `Início: ${formatDateBR(startDate)} • Fim: ${formatDateBR(endDate)} (${days} dias)`;
+    } else {
+      summaryEl.textContent = `Início: ${formatDateBR(startDate)} • Fim: em aberto`;
+    }
+    clearEndBtn.classList.toggle("hidden", !endDate);
+
+    const monthDate = new Date(Date.UTC(viewYear, viewMonth - 1, 1));
+    monthLabelEl.textContent = monthDate.toLocaleDateString("pt-BR", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC"
+    });
+
+    const firstOfMonth = `${viewYear}-${String(viewMonth).padStart(2, "0")}-01`;
+    const firstWeekday = new Date(Date.parse(`${firstOfMonth}T00:00:00Z`)).getUTCDay();
+    const daysInMonth = new Date(Date.UTC(viewYear, viewMonth, 0)).getUTCDate();
+    const todayIso = todayLocalISO();
+
+    gridEl.innerHTML = "";
+    for (let i = 0; i < firstWeekday; i++) {
+      const empty = document.createElement("div");
+      empty.className = "cal-cell empty";
+      gridEl.appendChild(empty);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = `${viewYear}-${String(viewMonth).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cal-cell";
+      btn.textContent = String(d);
+
+      if (maxDate && iso > maxDate) {
+        btn.disabled = true;
+      }
+      if (iso === todayIso) {
+        btn.classList.add("today");
+      }
+      if (startDate && iso === startDate) {
+        btn.classList.add("range-edge");
+      } else if (endDate && iso === endDate) {
+        btn.classList.add("range-edge");
+      } else if (startDate && endDate && iso > startDate && iso < endDate) {
+        btn.classList.add("in-range");
+      }
+
+      btn.addEventListener("click", () => {
+        if (!startDate || endDate || iso <= startDate) {
+          startDate = iso;
+          endDate = null;
+        } else if (diffDays(startDate, iso) > 20) {
+          startDate = iso;
+          endDate = null;
+          showToast("Intervalo muito longo — definido como novo início.");
+        } else {
+          endDate = iso;
+        }
+        render();
+      });
+
+      gridEl.appendChild(btn);
+    }
+  }
+
+  clearEndBtn.addEventListener("click", () => {
+    endDate = null;
+    render();
+  });
+
+  container.querySelector("#picker-prev").addEventListener("click", () => {
+    viewMonth--;
+    if (viewMonth < 1) {
+      viewMonth = 12;
+      viewYear--;
+    }
+    render();
+  });
+
+  container.querySelector("#picker-next").addEventListener("click", () => {
+    viewMonth++;
+    if (viewMonth > 12) {
+      viewMonth = 1;
+      viewYear++;
+    }
+    render();
+  });
+
+  render();
+
+  return {
+    getRange: () => ({ startDate, endDate }),
+    setStart: (iso) => {
+      startDate = iso;
+      endDate = null;
+      viewYear = Number(iso.slice(0, 4));
+      viewMonth = Number(iso.slice(5, 7));
+      render();
+    }
+  };
+}
+
+function openStartDateModal(defaultDate) {
+  openModal("Registrar início da menstruação", (container) => {
+    const pickerHost = document.createElement("div");
+    pickerHost.style.display = "flex";
+    pickerHost.style.flexDirection = "column";
+    pickerHost.style.gap = "10px";
+
+    const actions = document.createElement("div");
+    actions.className = "modal-actions";
+    actions.innerHTML = `
+      <button id="modal-yesterday" type="button" class="btn btn-secondary btn-sm">Foi ontem</button>
+      <button id="modal-save-start" type="button" class="btn btn-primary btn-sm">Salvar</button>
+    `;
+
+    container.appendChild(pickerHost);
+    container.appendChild(actions);
+
+    const picker = mountCycleRangePicker(pickerHost, {
+      initialStart: defaultDate,
+      initialEnd: null,
+      maxDate: todayLocalISO()
+    });
+
+    actions.querySelector("#modal-yesterday").addEventListener("click", () => {
+      picker.setStart(addDays(todayLocalISO(), -1));
+    });
+
+    actions.querySelector("#modal-save-start").addEventListener("click", async () => {
+      const { startDate, endDate } = picker.getRange();
+      if (!startDate) return showToast("Escolha uma data de início.");
+      try {
+        await persistState(startPeriod(appState, startDate, endDate));
         closeModal();
         showToast("Ciclo registrado!");
       } catch (err) {
@@ -386,26 +595,32 @@ function openStartDateModal(defaultDate) {
 
 function openEditCycleModal(cycle) {
   openModal("Editar ciclo", (container) => {
-    container.innerHTML = `
-      <label class="stack-field">
-        <span>Início</span>
-        <input id="edit-cycle-start" type="date" value="${cycle.startDate}" />
-      </label>
-      <label class="stack-field">
-        <span>Término (opcional)</span>
-        <input id="edit-cycle-end" type="date" value="${cycle.endDate || ""}" />
-      </label>
-      <div class="modal-actions">
-        <button id="edit-cycle-delete" type="button" class="btn btn-danger-ghost btn-sm">Excluir</button>
-        <button id="edit-cycle-save" type="button" class="btn btn-primary btn-sm">Salvar</button>
-      </div>
+    const pickerHost = document.createElement("div");
+    pickerHost.style.display = "flex";
+    pickerHost.style.flexDirection = "column";
+    pickerHost.style.gap = "10px";
+
+    const actions = document.createElement("div");
+    actions.className = "modal-actions";
+    actions.innerHTML = `
+      <button id="edit-cycle-delete" type="button" class="btn btn-danger-ghost btn-sm">Excluir</button>
+      <button id="edit-cycle-save" type="button" class="btn btn-primary btn-sm">Salvar</button>
     `;
 
-    container.querySelector("#edit-cycle-save").addEventListener("click", async () => {
-      const s = container.querySelector("#edit-cycle-start").value;
-      const e = container.querySelector("#edit-cycle-end").value || null;
+    container.appendChild(pickerHost);
+    container.appendChild(actions);
+
+    const picker = mountCycleRangePicker(pickerHost, {
+      initialStart: cycle.startDate,
+      initialEnd: cycle.endDate || null,
+      maxDate: null
+    });
+
+    actions.querySelector("#edit-cycle-save").addEventListener("click", async () => {
+      const { startDate, endDate } = picker.getRange();
+      if (!startDate) return showToast("Escolha uma data de início.");
       try {
-        await persistState(updateCycle(appState, cycle.id, s, e));
+        await persistState(updateCycle(appState, cycle.id, startDate, endDate));
         closeModal();
         showToast("Ciclo atualizado.");
       } catch (err) {
@@ -413,7 +628,7 @@ function openEditCycleModal(cycle) {
       }
     });
 
-    container.querySelector("#edit-cycle-delete").addEventListener("click", async () => {
+    actions.querySelector("#edit-cycle-delete").addEventListener("click", async () => {
       await persistState(deleteCycle(appState, cycle.id));
       closeModal();
       showToast("Registro excluído.");
@@ -433,6 +648,10 @@ function renderCalendar() {
   const label = monthDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
   document.getElementById("cal-month-label").textContent = label;
   document.getElementById("legend-fertile").classList.toggle("hidden", !appState.settings.showFertileWindow);
+
+  const now = new Date();
+  const isCurrentMonth = calYear === now.getFullYear() && calMonth === now.getMonth() + 1;
+  document.getElementById("btn-cal-today").classList.toggle("hidden", isCurrentMonth && selectedCalIso === todayLocalISO());
 
   const todayIso = todayLocalISO();
   const cells = buildMonthGrid(appState, calYear, calMonth, todayIso);
@@ -465,7 +684,48 @@ function renderCalendar() {
       btn.appendChild(dot);
     }
 
+    let pressTimer = null;
+    let longPressed = false;
+    let startX = 0;
+    let startY = 0;
+
+    const cancelPress = () => {
+      if (pressTimer) {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+      }
+    };
+
+    btn.addEventListener("pointerdown", (e) => {
+      if (e.button && e.button !== 0) return;
+      longPressed = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      cancelPress();
+      pressTimer = setTimeout(() => {
+        longPressed = true;
+        pressTimer = null;
+        selectedCalIso = cell.iso;
+        renderCalendar();
+        openDayActionMenu(cell.iso);
+      }, 450);
+    });
+
+    btn.addEventListener("pointermove", (e) => {
+      if (pressTimer && (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8)) {
+        cancelPress();
+      }
+    });
+
+    btn.addEventListener("pointerup", cancelPress);
+    btn.addEventListener("pointercancel", cancelPress);
+    btn.addEventListener("contextmenu", (e) => e.preventDefault());
+
     btn.addEventListener("click", () => {
+      if (longPressed) {
+        longPressed = false;
+        return;
+      }
       selectedCalIso = cell.iso;
       renderCalendar();
       renderCalendarDayDetail(cell);
@@ -494,15 +754,16 @@ function renderCalendarDayDetail(cell) {
   if (log?.note) details.push(`Nota: "${escapeHtml(log.note)}"`);
 
   detail.innerHTML = `
-    <div class="section-head">
+    <div class="section-head" style="margin-bottom:4px;">
       <strong>${formatDateBR(cell.iso, true)}</strong>
-      <div class="pin-btn-group">
-        <button id="cal-act-start" type="button" class="btn btn-secondary btn-sm">Marcar início</button>
-        <button id="cal-act-end" type="button" class="btn btn-secondary btn-sm">Marcar fim</button>
-      </div>
     </div>
     <p class="muted-sm">${tags.length ? tags.join(" • ") : "Sem eventos do ciclo marcados neste dia."}</p>
     ${details.length ? `<p class="muted-sm" style="margin-top:6px;">${details.join(" • ")}</p>` : ""}
+    <div class="day-detail-actions">
+      <button id="cal-act-start" type="button" class="btn btn-secondary btn-sm">Início</button>
+      <button id="cal-act-end" type="button" class="btn btn-secondary btn-sm">Término</button>
+      <button id="cal-act-note" type="button" class="btn btn-primary btn-sm">Anotar</button>
+    </div>
   `;
 
   detail.querySelector("#cal-act-start").addEventListener("click", async () => {
@@ -518,7 +779,17 @@ function renderCalendarDayDetail(cell) {
       showToast(err.message);
     }
   });
+
+  detail.querySelector("#cal-act-note").addEventListener("click", () => {
+    openDayLogModal(cell.iso);
+  });
 }
+
+document.getElementById("btn-cal-today").addEventListener("click", () => {
+  initCalendarCursor();
+  selectedCalIso = todayLocalISO();
+  renderCalendar();
+});
 
 document.getElementById("btn-cal-prev").addEventListener("click", () => {
   calMonth--;
@@ -644,6 +915,8 @@ function renderSettings() {
   document.getElementById("btn-setup-pin").textContent = hasPin ? "Alterar PIN" : "Definir PIN";
   document.getElementById("btn-remove-pin").classList.toggle("hidden", !hasPin);
   document.getElementById("btn-lock-now").classList.toggle("hidden", !hasPin);
+
+  renderInstallSection();
 }
 
 document.getElementById("btn-export-ics").addEventListener("click", () => {
@@ -873,46 +1146,61 @@ document.getElementById("btn-reset-all").addEventListener("click", () => {
 });
 
 /* ---------------- PWA INSTALL & NOTIFICATIONS ---------------- */
+function isAppInstalled() {
+  const standalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    navigator.standalone === true;
+  return standalone || (!deferredInstallPrompt && localStorage.getItem("meu_ciclo_installed") === "1");
+}
+
+function renderInstallSection() {
+  const statusEl = document.getElementById("install-status-text");
+  const installBtn = document.getElementById("btn-install-app");
+  const guideEl = document.getElementById("install-manual-guide");
+  if (!statusEl || !installBtn || !guideEl) return;
+
+  if (isAppInstalled()) {
+    statusEl.textContent = "✓ Aplicativo já instalado neste aparelho.";
+    statusEl.style.color = "var(--sage)";
+    installBtn.classList.add("hidden");
+    guideEl.classList.add("hidden");
+  } else if (deferredInstallPrompt) {
+    statusEl.textContent = "Ainda não instalado. Toque abaixo para adicionar na tela inicial e usar sem internet.";
+    statusEl.style.color = "";
+    installBtn.classList.remove("hidden");
+    guideEl.classList.remove("hidden");
+  } else {
+    statusEl.textContent = "Aberto pelo navegador (ainda não instalado). Siga os passos abaixo:";
+    statusEl.style.color = "";
+    installBtn.classList.add("hidden");
+    guideEl.classList.remove("hidden");
+  }
+}
+
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
+  localStorage.removeItem("meu_ciclo_installed");
   deferredInstallPrompt = e;
-  document.getElementById("btn-install-top").classList.remove("hidden");
-  if (!localStorage.getItem("meu_ciclo_install_dismissed")) {
-    document.getElementById("install-banner").classList.remove("hidden");
-  }
+  renderInstallSection();
 });
 
-async function triggerInstall() {
-  if (deferredInstallPrompt) {
-    deferredInstallPrompt.prompt();
-    const { outcome } = await deferredInstallPrompt.userChoice;
-    if (outcome === "accepted") {
-      document.getElementById("install-banner").classList.add("hidden");
-      document.getElementById("btn-install-top").classList.add("hidden");
-    }
+window.addEventListener("appinstalled", () => {
+  localStorage.setItem("meu_ciclo_installed", "1");
+  deferredInstallPrompt = null;
+  renderInstallSection();
+  showToast("Aplicativo instalado!");
+});
+
+document.getElementById("btn-install-app").addEventListener("click", async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  const { outcome } = await deferredInstallPrompt.userChoice;
+  if (outcome === "accepted") {
+    localStorage.setItem("meu_ciclo_installed", "1");
     deferredInstallPrompt = null;
+    renderInstallSection();
   }
-}
-
-document.getElementById("btn-install-top").addEventListener("click", triggerInstall);
-document.getElementById("btn-install-banner").addEventListener("click", triggerInstall);
-document.getElementById("btn-dismiss-install").addEventListener("click", () => {
-  localStorage.setItem("meu_ciclo_install_dismissed", "1");
-  document.getElementById("install-banner").classList.add("hidden");
 });
-
-// Show iOS guide banner if on iPhone Safari and not already standalone
-function checkIosInstallHint() {
-  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  if (isIos && !isStandalone && !localStorage.getItem("meu_ciclo_install_dismissed")) {
-    const banner = document.getElementById("install-banner");
-    document.getElementById("install-banner-text").textContent =
-      "No iPhone: toque em Compartilhar (quadrado com seta) e depois em 'Adicionar à Tela de Início'.";
-    document.getElementById("btn-install-banner").classList.add("hidden");
-    banner.classList.remove("hidden");
-  }
-}
 
 async function checkAndNotify() {
   const pending = evaluatePendingNotification(appState, todayLocalISO(), new Date());
@@ -942,7 +1230,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function renderAll() {
-  renderToday();
+  renderStatusStrip();
   renderCalendar();
   renderHistory();
   renderSettings();
@@ -961,8 +1249,6 @@ async function init() {
     appState = await storage.load();
     unlockSuccess();
   }
-
-  checkIosInstallHint();
 }
 
 init();
