@@ -546,12 +546,18 @@ select {
 }
 
 .cal-log-dot {
-  width: 5px;
-  height: 5px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--text);
+  background: var(--sage);
   position: absolute;
   bottom: 4px;
+}
+
+.cal-cell.fertile .cal-log-dot,
+.cal-cell.ovulation .cal-log-dot {
+  background: #264232;
+  box-shadow: 0 0 0 1.5px #fff;
 }
 
 .cal-cell.period .cal-log-dot {
@@ -585,7 +591,7 @@ select {
 .dot-period { background: var(--rose); }
 .dot-predicted { background: var(--rose-soft); border: 1px dashed var(--rose); }
 .dot-fertile { background: var(--sage-soft); border: 1px solid var(--sage); }
-.dot-log { background: var(--text); width: 6px; height: 6px; }
+.dot-log { background: var(--sage); width: 7px; height: 7px; }
 
 /* Stats & History */
 .stats-grid {
@@ -817,17 +823,19 @@ select {
 /* Toast */
 .toast {
   position: fixed;
-  bottom: calc(86px + env(safe-area-inset-bottom));
+  top: calc(68px + env(safe-area-inset-top));
+  bottom: auto;
   left: 50%;
   transform: translateX(-50%);
   background: #2f2424;
   color: #fff;
-  padding: 10px 16px;
+  padding: 8px 14px;
   border-radius: 999px;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   z-index: 60;
   max-width: 90%;
   text-align: center;
+  pointer-events: none;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
 }
 
