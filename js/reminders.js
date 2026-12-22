@@ -132,7 +132,8 @@ export function evaluatePendingNotification(state, todayIso = todayLocalISO(), n
         title: discreet ? "Lembrete" : "Confirmar fim do ciclo",
         body: discreet
           ? state.settings.discreetTitle
-          : `Já se passaram ${status.dayOfPeriod} dias desde o início. A menstruação já terminou?`
+          : `Já se passaram ${status.dayOfPeriod} dias desde o início. A menstruação já terminou?`,
+        detail: `Já se passaram ${status.dayOfPeriod} dias desde o início. A menstruação já terminou?`
       };
     }
   }
@@ -153,7 +154,8 @@ export function evaluatePendingNotification(state, todayIso = todayLocalISO(), n
       return {
         key,
         title: discreet ? "Lembrete" : "Previsão do ciclo",
-        body: discreet ? state.settings.discreetTitle : bodyExplicit
+        body: discreet ? state.settings.discreetTitle : bodyExplicit,
+        detail: bodyExplicit
       };
     }
   }
@@ -169,7 +171,8 @@ export function evaluatePendingNotification(state, todayIso = todayLocalISO(), n
           return {
             key,
             title: discreet ? "Lembrete" : "Lembrete de medicação",
-            body: discreet ? state.settings.discreetTitle : "Hora do seu cuidado diário programado."
+            body: discreet ? state.settings.discreetTitle : "Hora do seu cuidado diário programado.",
+            detail: "Hora do seu cuidado diário programado."
           };
         }
       }
@@ -179,7 +182,7 @@ export function evaluatePendingNotification(state, todayIso = todayLocalISO(), n
   return null;
 }
 
-export async function dispatchBrowserNotification(title, body) {
+export async function dispatchBrowserNotification(title, body, detail = "") {
   if (typeof Notification === "undefined" || Notification.permission !== "granted") {
     return false;
   }
@@ -188,7 +191,8 @@ export async function dispatchBrowserNotification(title, body) {
     body,
     badge: "./icons/badge-96.png",
     tag: "meu-ciclo-lembrete",
-    renotify: true
+    renotify: true,
+    data: { detail: detail || body }
   };
 
   try {

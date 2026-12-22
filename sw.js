@@ -1,4 +1,4 @@
-const CACHE_NAME = "meu-ciclo-v10";
+const CACHE_NAME = "meu-ciclo-v11";
 const ASSETS = [
   "./",
   "./index.html",
@@ -56,14 +56,21 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("notificationclick", (event) => {
+  const detail = event.notification.data?.detail || "";
   event.notification.close();
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
-        if ("focus" in client) return client.focus();
+        if ("focus" in client) {
+          client.postMessage({ type: "SHOW_REMINDER_DETAIL", detail });
+          return client.focus();
+        }
       }
       if (self.clients.openWindow) {
-        return self.clients.openWindow("./index.html");
+        const target = detail
+          ? `./index.html?lembrete=${encodeURIComponent(detail)}`
+          : "./index.html?lembrete=1";
+        return self.clients.openWindow(target);
       }
       return undefined;
     })

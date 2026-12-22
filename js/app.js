@@ -35,6 +35,7 @@ let calMonth;
 let selectedCalIso = todayLocalISO();
 let deferredInstallPrompt = null;
 let hiddenSince = null;
+let pendingReminderDetail = null;
 
 // DOM refs
 const pinScreen = document.getElementById("pin-screen");
@@ -91,7 +92,13 @@ function unlockSuccess() {
   pinScreen.classList.add("hidden");
   appShell.classList.remove("hidden");
   renderAll();
-  checkAndNotify();
+  if (pendingReminderDetail !== null) {
+    const detail = pendingReminderDetail;
+    pendingReminderDetail = null;
+    openReminderSummaryModal(detail);
+  } else {
+    checkAndNotify();
+  }
 }
 
 pinKeypad.addEventListener("click", async (e) => {
@@ -953,7 +960,8 @@ document.getElementById("btn-test-notif").addEventListener("click", async () => 
   const body = appState.settings.discreetMode
     ? appState.settings.discreetTitle
     : "As notificações do aplicativo estão funcionando!";
-  const ok = await dispatchBrowserNotification(title, body);
+  const detail = "As notificações estão funcionando! Ao tocar no aviso, você vê os detalhes do ciclo aqui dentro.";
+  const ok = await dispatchBrowserNotification(title, body, detail);
   showToast(ok ? "Notificação enviada!" : "Não foi possível enviar a notificação agora.");
 });
 
@@ -1184,10 +1192,35 @@ window.addEventListener("appinstalled", () => {
 document.getElementById("btn-install-top").addEventListener("click", promptOrShowInstallGuide);
 document.getElementById("btn-install-app").addEventListener("click", promptOrShowInstallGuide);
 
+function openReminderSummaryModal(detail = "") {
+  const status = getCycleStatus(appState, todayLocalISO());
+  let summary = "";
+  if (status.phase === "empty") {
+    summary = "Nenhum ciclo registrado ainda.";
+  } else if (status.isOnPeriod) {
+    summary = `Menstruação ativa • ${status.dayOfPeriod}º dia.`;
+  } else {
+    summary = `${status.cycleDay}º dia do ciclo • Próxima prevista em ${formatDateBR(status.nextPeriodStart)}.`;
+  }
+
+  openModal("Lembrete do ciclo", (container) => {
+    container.innerHTML = `
+      <div class="day-sheet-meta has-sage">
+        <strong style="font-size:0.9rem;">${escapeHtml(detail && detail !== "1" ? detail : summary)}</strong>
+        ${detail && detail !== "1" ? `<p class="muted-sm">${escapeHtml(summary)}</p>` : ""}
+      </div>
+      <div class="modal-actions">
+        <button id="reminder-ok" type="button" class="btn btn-primary btn-sm">Entendi</button>
+      </div>
+    `;
+    container.querySelector("#reminder-ok").addEventListener("click", closeModal);
+  });
+}
+
 async function checkAndNotify() {
   const pending = evaluatePendingNotification(appState, todayLocalISO(), new Date());
   if (!pending) return;
-  const sent = await dispatchBrowserNotification(pending.title, pending.body);
+  const sent = await dispatchBrowserNotification(pending.title, pending.body, pending.detail);
   if (sent) {
     appState = await storage.save(
       { ...appState, settings: { ...appState.settings, lastNotifiedKey: pending.key } },
@@ -1221,8 +1254,24 @@ function renderAll() {
 async function init() {
   initCalendarCursor();
 
+  const params = new URLSearchParams(window.location.search);
+  const lembreteParam = params.get("lembrete");
+  if (lembreteParam) {
+    pendingReminderDetail = lembreteParam;
+    window.history.replaceState({}, "", window.location.pathname);
+  }
+
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.addEventListener("message", (event) => {
+      if (event.data?.type === "SHOW_REMINDER_DETAIL") {
+        if (!pinScreen.classList.contains("hidden")) {
+          pendingReminderDetail = event.data.detail || "1";
+        } else {
+          openReminderSummaryModal(event.data.detail || "");
+        }
+      }
+    });
   }
 
   if (storage.hasPinLock()) {
