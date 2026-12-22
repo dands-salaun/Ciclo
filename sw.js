@@ -1,4 +1,4 @@
-const CACHE_NAME = "meu-ciclo-v4";
+const CACHE_NAME = "meu-ciclo-v5";
 const ASSETS = [
   "./",
   "./index.html",
@@ -11,6 +11,7 @@ const ASSETS = [
   "./icons/icon.svg",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
+  "./icons/badge-96.png",
   "./icons/apple-touch-icon.png"
 ];
 

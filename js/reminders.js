@@ -129,7 +129,7 @@ export function evaluatePendingNotification(state, todayIso = todayLocalISO(), n
     if (lastKey !== key) {
       return {
         key,
-        title: discreet ? "Lembrete pessoal" : "Confirmar fim do ciclo",
+        title: discreet ? "Lembrete" : "Confirmar fim do ciclo",
         body: discreet
           ? state.settings.discreetTitle
           : `Já se passaram ${status.dayOfPeriod} dias desde o início. A menstruação já terminou?`
@@ -152,7 +152,7 @@ export function evaluatePendingNotification(state, todayIso = todayLocalISO(), n
           : `Faltam cerca de ${status.daysUntilNext} ${status.daysUntilNext === 1 ? "dia" : "dias"} para a próxima menstruação.`;
       return {
         key,
-        title: discreet ? "Lembrete pessoal" : "Previsão do ciclo",
+        title: discreet ? "Lembrete" : "Previsão do ciclo",
         body: discreet ? state.settings.discreetTitle : bodyExplicit
       };
     }
@@ -168,7 +168,7 @@ export function evaluatePendingNotification(state, todayIso = todayLocalISO(), n
         if (lastKey !== key) {
           return {
             key,
-            title: discreet ? "Lembrete pessoal" : "Lembrete de medicação",
+            title: discreet ? "Lembrete" : "Lembrete de medicação",
             body: discreet ? state.settings.discreetTitle : "Hora do seu cuidado diário programado."
           };
         }
@@ -186,8 +186,7 @@ export async function dispatchBrowserNotification(title, body) {
 
   const options = {
     body,
-    icon: "./icons/icon-192.png",
-    badge: "./icons/icon-192.png",
+    badge: "./icons/badge-96.png",
     tag: "meu-ciclo-lembrete",
     renotify: true
   };

@@ -109,6 +109,9 @@ export function normalizeState(raw) {
     typeof settings.discreetTitle === "string" && settings.discreetTitle.trim()
       ? settings.discreetTitle.trim().slice(0, 80)
       : base.settings.discreetTitle;
+  if (settings.discreetTitle === "Lembrete pessoal — confira seu app") {
+    settings.discreetTitle = base.settings.discreetTitle;
+  }
   settings.pillReminderEnabled = Boolean(settings.pillReminderEnabled);
   settings.pillReminderTime = /^\d{2}:\d{2}$/.test(settings.pillReminderTime || "")
     ? settings.pillReminderTime
