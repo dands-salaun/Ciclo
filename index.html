@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Meu Ciclo</title>
+  <meta name="description" content="Controle simples, privado e offline do seu ciclo menstrual no celular." />
+  <meta name="theme-color" content="#B8535B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Meu Ciclo" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Tela de Bloqueio por PIN -->
+  <section id="pin-screen" class="pin-screen hidden" aria-label="Bloqueio por senha">
+    <div class="pin-card">
+      <div class="pin-badge" aria-hidden="true">🔒</div>
+      <h1>Meu Ciclo</h1>
+      <p id="pin-prompt-text" class="muted">Digite seu PIN de 4 números para acessar</p>
+      <div id="pin-dots" class="pin-dots" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <p id="pin-error" class="pin-error" role="alert"></p>
+      <div id="pin-keypad" class="pin-keypad" role="group" aria-label="Teclado numérico">
+        <button type="button" data-key="1">1</button>
+        <button type="button" data-key="2">2</button>
+        <button type="button" data-key="3">3</button>
+        <button type="button" data-key="4">4</button>
+        <button type="button" data-key="5">5</button>
+        <button type="button" data-key="6">6</button>
+        <button type="button" data-key="7">7</button>
+        <button type="button" data-key="8">8</button>
+        <button type="button" data-key="9">9</button>
+        <button type="button" data-key="clear" class="key-secondary">Limpar</button>
+        <button type="button" data-key="0">0</button>
+        <button type="button" data-key="back" class="key-secondary" aria-label="Apagar">⌫</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Aplicativo Principal -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <img src="./icons/icon.svg" alt="" class="brand-icon" />
+        <div>
+          <span class="brand-name">Meu Ciclo</span>
+          <span id="offline-pill" class="status-pill">100% no seu aparelho</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-install-top" class="chip-btn hidden" type="button">Instalar</button>
+        <button id="btn-lock-now" class="icon-btn hidden" type="button" title="Bloquear agora" aria-label="Bloquear agora">🔒</button>
+      </div>
+    </header>
+
+    <!-- Banner de Instalação -->
+    <div id="install-banner" class="install-banner hidden">
+      <div>
+        <strong>Instalar no celular</strong>
+        <p id="install-banner-text" class="muted-sm">Adicione na tela inicial para usar como aplicativo e sem internet.</p>
+      </div>
+      <div class="install-banner-actions">
+        <button id="btn-install-banner" class="btn btn-primary btn-sm" type="button">Instalar</button>
+        <button id="btn-dismiss-install" class="btn btn-ghost btn-sm" type="button">Depois</button>
+      </div>
+    </div>
+
+    <main class="main-content">
+      <!-- ABA 1: HOJE -->
+      <section id="tab-today" class="tab-panel active" aria-label="Resumo de hoje">
+        <div id="today-hero" class="card hero-card"></div>
+
+        <div id="forgot-end-banner" class="alert-card hidden">
+          <div>
+            <strong>A menstruação já terminou?</strong>
+            <p class="muted-sm">Você marcou o início há vários dias. Toque para encerrar ou ajustar a data.</p>
+          </div>
+          <button id="btn-quick-end" class="btn btn-secondary btn-sm" type="button">Marcar fim</button>
+        </div>
+
+        <div id="pill-card" class="card pill-card hidden">
+          <div class="pill-row">
+            <div>
+              <strong>Lembrete diário</strong>
+              <p id="pill-status-text" class="muted-sm">Horário programado: 09:00</p>
+            </div>
+            <button id="btn-toggle-pill-today" class="btn btn-secondary btn-sm" type="button">Marcar hoje</button>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="section-head">
+            <h2>Como você está hoje?</h2>
+            <span id="today-date-label" class="muted-sm"></span>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Intensidade do fluxo</span>
+            <div class="chip-row" id="today-flow-chips">
+              <button type="button" class="select-chip" data-flow="light">Leve</button>
+              <button type="button" class="select-chip" data-flow="medium">Médio</button>
+              <button type="button" class="select-chip" data-flow="heavy">Intenso</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Sintomas</span>
+            <div class="chip-row" id="today-symptom-chips">
+              <button type="button" class="select-chip" data-symptom="Cólica">Cólica</button>
+              <button type="button" class="select-chip" data-symptom="Dor de cabeça">Dor de cabeça</button>
+              <button type="button" class="select-chip" data-symptom="Inchaço">Inchaço</button>
+              <button type="button" class="select-chip" data-symptom="Cansaço">Cansaço</button>
+              <button type="button" class="select-chip" data-symptom="Sensibilidade">Sensibilidade</button>
+              <button type="button" class="select-chip" data-symptom="Acne">Acne</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Humor</span>
+            <div class="chip-row" id="today-mood-chips">
+              <button type="button" class="select-chip" data-mood="Calma">Calma</button>
+              <button type="button" class="select-chip" data-mood="Disposta">Disposta</button>
+              <button type="button" class="select-chip" data-mood="Sensível">Sensível</button>
+              <button type="button" class="select-chip" data-mood="Irritada">Irritada</button>
+              <button type="button" class="select-chip" data-mood="Triste">Triste</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="today-note">Anotação rápida</label>
+            <div class="note-row">
+              <input id="today-note" type="text" maxlength="300" placeholder="Ex: tomei chá, dormi mal..." />
+              <button id="btn-save-today-note" class="btn btn-secondary btn-sm" type="button">Salvar</button>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ABA 2: CALENDÁRIO -->
+      <section id="tab-calendar" class="tab-panel" aria-label="Calendário">
+        <div class="card">
+          <div class="cal-header">
+            <button id="btn-cal-prev" class="icon-btn" type="button" aria-label="Mês anterior">‹</button>
+            <h2 id="cal-month-label"></h2>
+            <button id="btn-cal-next" class="icon-btn" type="button" aria-label="Próximo mês">›</button>
+          </div>
+
+          <div class="cal-weekdays" aria-hidden="true">
+            <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+          </div>
+          <div id="cal-grid" class="cal-grid"></div>
+
+          <div class="cal-legend">
+            <span><i class="dot dot-period"></i> Menstruação</span>
+            <span><i class="dot dot-predicted"></i> Previsão</span>
+            <span id="legend-fertile"><i class="dot dot-fertile"></i> Janela fértil</span>
+            <span><i class="dot dot-log"></i> Anotação</span>
+          </div>
+        </div>
+
+        <div id="cal-day-detail" class="card">
+          <p class="muted">Toque em qualquer dia do calendário para ver detalhes ou ajustar datas.</p>
+        </div>
+      </section>
+
+      <!-- ABA 3: HISTÓRICO -->
+      <section id="tab-history" class="tab-panel" aria-label="Histórico e médias">
+        <div class="stats-grid">
+          <div class="card stat-box">
+            <span class="stat-label">Média do ciclo</span>
+            <strong id="stat-avg-cycle" class="stat-value">28 dias</strong>
+          </div>
+          <div class="card stat-box">
+            <span class="stat-label">Duração média</span>
+            <strong id="stat-avg-period" class="stat-value">5 dias</strong>
+          </div>
+          <div class="card stat-box">
+            <span class="stat-label">Regularidade</span>
+            <strong id="stat-regularity" class="stat-value-sm">—</strong>
+          </div>
+          <div class="card stat-box">
+            <span class="stat-label">Ciclos salvos</span>
+            <strong id="stat-count" class="stat-value">0</strong>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="section-head">
+            <h2>Seus ciclos registrados</h2>
+            <button id="btn-add-past-cycle" class="btn btn-secondary btn-sm" type="button">+ Adicionar</button>
+          </div>
+          <div id="cycles-list" class="cycles-list"></div>
+        </section>
+
+        <section class="card">
+          <h2>Médias iniciais (base)</h2>
+          <p class="muted-sm">Usadas antes de você completar 2 ciclos ou quando há grandes intervalos.</p>
+          <div class="form-row-2">
+            <label class="stack-field">
+              <span>Ciclo padrão (dias)</span>
+              <input id="input-default-cycle" type="number" min="18" max="45" />
+            </label>
+            <label class="stack-field">
+              <span>Menstruação padrão (dias)</span>
+              <input id="input-default-period" type="number" min="2" max="12" />
+            </label>
+          </div>
+          <label class="switch-row">
+            <span>Mostrar janela fértil no app</span>
+            <input id="toggle-fertile" type="checkbox" />
+          </label>
+        </section>
+      </section>
+
+      <!-- ABA 4: AJUSTES -->
+      <section id="tab-settings" class="tab-panel" aria-label="Segurança, Lembretes e Backup">
+        <!-- Lembretes e Notificações -->
+        <section class="card">
+          <h2>Notificações e Lembretes</h2>
+
+          <div class="subcard highlight-subcard">
+            <strong>1. Lembrete no calendário do celular (Recomendado)</strong>
+            <p class="muted-sm">Cria um aviso direto na agenda/relógio do seu aparelho. Funciona 100% sem internet e nunca falha.</p>
+            <button id="btn-export-ics" class="btn btn-primary btn-full" type="button">Agendar próximo aviso no celular</button>
+          </div>
+
+          <div class="subcard">
+            <div class="switch-row">
+              <div>
+                <strong>2. Avisos do próprio aplicativo</strong>
+                <p class="muted-sm">Mostra notificação ao abrir ou quando o sistema despertar.</p>
+              </div>
+              <input id="toggle-notifications" type="checkbox" />
+            </div>
+
+            <div class="form-row-2">
+              <label class="stack-field">
+                <span>Avisar quantos dias antes</span>
+                <select id="select-notify-days">
+                  <option value="0">No mesmo dia</option>
+                  <option value="1">1 dia antes</option>
+                  <option value="2">2 dias antes</option>
+                  <option value="3">3 dias antes</option>
+                  <option value="5">5 dias antes</option>
+                </select>
+              </label>
+              <label class="stack-field">
+                <span>Lembrar de marcar fim após</span>
+                <select id="select-forgot-end">
+                  <option value="6">6 dias</option>
+                  <option value="8">8 dias</option>
+                  <option value="10">10 dias</option>
+                </select>
+              </label>
+            </div>
+            <button id="btn-test-notif" class="btn btn-secondary btn-sm" type="button">Testar notificação</button>
+          </div>
+
+          <div class="subcard">
+            <div class="switch-row">
+              <div>
+                <strong>Lembrete diário (ex: pílula/vitamina)</strong>
+                <p class="muted-sm">Botão rápido na tela inicial + opção de alarme diário.</p>
+              </div>
+              <input id="toggle-pill-reminder" type="checkbox" />
+            </div>
+            <div id="pill-config-box" class="pill-config-box hidden">
+              <label class="stack-field">
+                <span>Horário</span>
+                <input id="input-pill-time" type="time" value="09:00" />
+              </label>
+              <button id="btn-export-pill-ics" class="btn btn-secondary btn-sm" type="button">Agendar diário no celular</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Segurança e Discrição -->
+        <section class="card">
+          <h2>Segurança e Discrição</h2>
+
+          <div class="switch-row">
+            <div>
+              <strong>Modo discreto nas notificações</strong>
+              <p class="muted-sm">Esconde o motivo do aviso na tela bloqueada do celular.</p>
+            </div>
+            <input id="toggle-discreet" type="checkbox" />
+          </div>
+
+          <label class="stack-field" id="discreet-title-wrap">
+            <span>Texto neutro do aviso</span>
+            <input id="input-discreet-title" type="text" maxlength="80" />
+          </label>
+
+          <div class="divider"></div>
+
+          <div class="pin-settings-row">
+            <div>
+              <strong>Bloqueio por PIN (4 números)</strong>
+              <p id="pin-status-label" class="muted-sm">Desativado — seus dados ficam salvos sem senha.</p>
+            </div>
+            <div class="pin-btn-group">
+              <button id="btn-setup-pin" class="btn btn-secondary btn-sm" type="button">Definir PIN</button>
+              <button id="btn-remove-pin" class="btn btn-ghost btn-sm hidden" type="button">Remover PIN</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Backup -->
+        <section class="card">
+          <h2>Cópia de Segurança (Backup)</h2>
+          <p class="muted-sm">Tudo fica só no seu celular. Salve um arquivo de backup antes de trocar de aparelho ou limpar o navegador.</p>
+          <div class="backup-actions">
+            <button id="btn-backup-export" class="btn btn-primary" type="button">Salvar Backup</button>
+            <button id="btn-backup-import" class="btn btn-secondary" type="button">Restaurar Backup</button>
+            <input id="input-backup-file" type="file" accept=".json,.ciclo,application/json" class="hidden" />
+          </div>
+        </section>
+
+        <!-- Como instalar no celular -->
+        <section class="card">
+          <h2>Como instalar no celular</h2>
+          <div class="guide-steps">
+            <p><strong>Android (Chrome):</strong> Toque no menu <strong>⋮</strong> e depois em <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong>.</p>
+            <p><strong>iPhone (Safari):</strong> Toque no botão <strong>Compartilhar</strong> (quadrado com seta para cima) e escolha <strong>"Adicionar à Tela de Início"</strong>.</p>
+          </div>
+          <div class="divider"></div>
+          <button id="btn-reset-all" class="btn btn-danger-ghost btn-sm" type="button">Apagar todos os dados deste aparelho</button>
+        </section>
+      </section>
+    </main>
+
+    <!-- Navegação Inferior -->
+    <nav class="bottom-nav" aria-label="Menu principal">
+      <button type="button" class="nav-item active" data-tab="today">
+        <span class="nav-icon" aria-hidden="true">☀</span>
+        <span>Hoje</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="calendar">
+        <span class="nav-icon" aria-hidden="true">📅</span>
+        <span>Calendário</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="history">
+        <span class="nav-icon" aria-hidden="true">📊</span>
+        <span>Histórico</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="settings">
+        <span class="nav-icon" aria-hidden="true">⚙</span>
+        <span>Ajustes</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal Reutilizável -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="modal-title"></h3>
+        <button id="modal-close" class="icon-btn" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
