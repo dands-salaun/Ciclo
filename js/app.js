@@ -274,10 +274,28 @@ document.getElementById("btn-quick-end").addEventListener("click", () => {
   if (status.activeCycle) openEditCycleModal(status.activeCycle);
 });
 
-function openDayActionMenu(iso) {
+function openDayActionMenu(cell) {
+  const iso = cell.iso;
+  const log = appState.logs[iso];
+  const tags = [];
+  if (cell.isPeriod) tags.push("Menstruação registrada");
+  else if (cell.isPredicted) tags.push("Previsão de menstruação");
+  else if (cell.isOvulation) tags.push("Dia estimado de ovulação");
+  else if (cell.isFertile) tags.push("Janela fértil estimada");
+
+  const flowLabels = { light: "Fluxo leve", medium: "Fluxo médio", heavy: "Fluxo intenso" };
+  const details = [];
+  if (log?.flow) details.push(flowLabels[log.flow]);
+  if (log?.symptoms?.length) details.push(`Sintomas: ${log.symptoms.map(escapeHtml).join(", ")}`);
+  if (log?.mood) details.push(`Humor: ${escapeHtml(log.mood)}`);
+  if (log?.note) details.push(`Nota: "${escapeHtml(log.note)}"`);
+
   openModal(formatDateBR(iso, true), (container) => {
     container.innerHTML = `
-      <p class="muted-sm">O que você quer registrar neste dia?</p>
+      <div class="day-sheet-meta">
+        <p class="muted-sm">${tags.length ? tags.join(" • ") : "Sem eventos do ciclo marcados neste dia."}</p>
+        ${details.length ? `<p class="muted-sm">${details.join(" • ")}</p>` : ""}
+      </div>
       <div class="quick-action-list">
         <button id="qa-start" type="button" class="btn btn-secondary quick-action-btn">🩸 Marcar início da menstruação</button>
         <button id="qa-end" type="button" class="btn btn-secondary quick-action-btn">✓ Marcar término da menstruação</button>
@@ -707,7 +725,7 @@ function renderCalendar() {
         pressTimer = null;
         selectedCalIso = cell.iso;
         renderCalendar();
-        openDayActionMenu(cell.iso);
+        openDayActionMenu(cell);
       }, 450);
     });
 
@@ -728,61 +746,10 @@ function renderCalendar() {
       }
       selectedCalIso = cell.iso;
       renderCalendar();
-      renderCalendarDayDetail(cell);
+      openDayActionMenu(cell);
     });
     grid.appendChild(btn);
   }
-
-  const matched = cells.find((c) => c && c.iso === selectedCalIso);
-  if (matched) renderCalendarDayDetail(matched);
-}
-
-function renderCalendarDayDetail(cell) {
-  const detail = document.getElementById("cal-day-detail");
-  const log = appState.logs[cell.iso];
-  const tags = [];
-  if (cell.isPeriod) tags.push("Menstruação registrada");
-  else if (cell.isPredicted) tags.push("Previsão de menstruação");
-  else if (cell.isOvulation) tags.push("Dia estimado de ovulação");
-  else if (cell.isFertile) tags.push("Janela fértil estimada");
-
-  const flowLabels = { light: "Fluxo leve", medium: "Fluxo médio", heavy: "Fluxo intenso" };
-  const details = [];
-  if (log?.flow) details.push(flowLabels[log.flow]);
-  if (log?.symptoms?.length) details.push(`Sintomas: ${log.symptoms.map(escapeHtml).join(", ")}`);
-  if (log?.mood) details.push(`Humor: ${escapeHtml(log.mood)}`);
-  if (log?.note) details.push(`Nota: "${escapeHtml(log.note)}"`);
-
-  detail.innerHTML = `
-    <div class="section-head" style="margin-bottom:4px;">
-      <strong>${formatDateBR(cell.iso, true)}</strong>
-    </div>
-    <p class="muted-sm">${tags.length ? tags.join(" • ") : "Sem eventos do ciclo marcados neste dia."}</p>
-    ${details.length ? `<p class="muted-sm" style="margin-top:6px;">${details.join(" • ")}</p>` : ""}
-    <div class="day-detail-actions">
-      <button id="cal-act-start" type="button" class="btn btn-secondary btn-sm">Início</button>
-      <button id="cal-act-end" type="button" class="btn btn-secondary btn-sm">Término</button>
-      <button id="cal-act-note" type="button" class="btn btn-primary btn-sm">Anotar</button>
-    </div>
-  `;
-
-  detail.querySelector("#cal-act-start").addEventListener("click", async () => {
-    await persistState(startPeriod(appState, cell.iso));
-    showToast(`Início marcado em ${formatDateBR(cell.iso)}.`);
-  });
-
-  detail.querySelector("#cal-act-end").addEventListener("click", async () => {
-    try {
-      await persistState(endPeriod(appState, cell.iso));
-      showToast(`Término marcado em ${formatDateBR(cell.iso)}.`);
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
-
-  detail.querySelector("#cal-act-note").addEventListener("click", () => {
-    openDayLogModal(cell.iso);
-  });
 }
 
 document.getElementById("btn-cal-today").addEventListener("click", () => {

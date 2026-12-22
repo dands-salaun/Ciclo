@@ -211,7 +211,7 @@ export function computeStats(state) {
     ? Math.round(recentPeriods.reduce((a, b) => a + b, 0) / recentPeriods.length)
     : defaultPeriod;
 
-  let regularity = "Aguardando histórico";
+  let regularity = "Sem histórico";
   if (recentCycles.length >= 2) {
     const spread = Math.max(...recentCycles) - Math.min(...recentCycles);
     if (spread <= 4) regularity = "Regular";

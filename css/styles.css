@@ -561,11 +561,11 @@ select {
 .cal-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 14px;
-  padding-top: 12px;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding-top: 10px;
   border-top: 1px solid var(--border);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--muted);
 }
 
@@ -598,6 +598,7 @@ select {
   padding: 14px;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 4px;
 }
 
@@ -657,6 +658,7 @@ select {
 .form-row-2 {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
+  align-items: end;
   gap: 10px;
   margin-top: 8px;
 }
@@ -935,4 +937,14 @@ select {
   justify-content: flex-start;
   padding: 12px 14px;
   text-align: left;
+}
+
+.day-sheet-meta {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
