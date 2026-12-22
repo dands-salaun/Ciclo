@@ -1251,6 +1251,23 @@ function renderAll() {
   renderSettings();
 }
 
+async function consumePendingReminderFromCache() {
+  if (typeof caches === "undefined") return null;
+  try {
+    const cache = await caches.open("meu-ciclo-pending");
+    const match = await cache.match("./__pending_reminder__");
+    if (!match) return null;
+    await cache.delete("./__pending_reminder__");
+    const payload = await match.json();
+    if (payload && Date.now() - payload.ts < 300_000) {
+      return payload.detail || "1";
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 async function init() {
   initCalendarCursor();
 
@@ -1259,12 +1276,18 @@ async function init() {
   if (lembreteParam) {
     pendingReminderDetail = lembreteParam;
     window.history.replaceState({}, "", window.location.pathname);
+  } else {
+    const cachedReminder = await consumePendingReminderFromCache();
+    if (cachedReminder) {
+      pendingReminderDetail = cachedReminder;
+    }
   }
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-    navigator.serviceWorker.addEventListener("message", (event) => {
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {});
+    navigator.serviceWorker.addEventListener("message", async (event) => {
       if (event.data?.type === "SHOW_REMINDER_DETAIL") {
+        await consumePendingReminderFromCache();
         if (!pinScreen.classList.contains("hidden")) {
           pendingReminderDetail = event.data.detail || "1";
         } else {

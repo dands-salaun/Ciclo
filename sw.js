@@ -1,4 +1,6 @@
-const CACHE_NAME = "meu-ciclo-v11";
+const CACHE_NAME = "meu-ciclo-v12";
+const PENDING_REMINDER_CACHE = "meu-ciclo-pending";
+const PENDING_REMINDER_KEY = "./__pending_reminder__";
 const ASSETS = [
   "./",
   "./index.html",
@@ -56,10 +58,18 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("notificationclick", (event) => {
-  const detail = event.notification.data?.detail || "";
+  const detail = event.notification.data?.detail || "1";
   event.notification.close();
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+    (async () => {
+      const cache = await caches.open(PENDING_REMINDER_CACHE);
+      await cache.put(
+        PENDING_REMINDER_KEY,
+        new Response(JSON.stringify({ detail, ts: Date.now() }), {
+          headers: { "Content-Type": "application/json" }
+        })
+      );
+      const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       for (const client of clients) {
         if ("focus" in client) {
           client.postMessage({ type: "SHOW_REMINDER_DETAIL", detail });
@@ -67,12 +77,9 @@ self.addEventListener("notificationclick", (event) => {
         }
       }
       if (self.clients.openWindow) {
-        const target = detail
-          ? `./index.html?lembrete=${encodeURIComponent(detail)}`
-          : "./index.html?lembrete=1";
-        return self.clients.openWindow(target);
+        return self.clients.openWindow(`./index.html?lembrete=${encodeURIComponent(detail)}`);
       }
       return undefined;
-    })
+    })()
   );
 });
