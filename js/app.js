@@ -700,9 +700,9 @@ function renderCalendar() {
     if (cell.iso === selectedCalIso) btn.classList.add("selected");
 
     btn.textContent = String(cell.day);
-    if (cell.hasLog) {
+    if (cell.hasLog || cell.isOvulation) {
       const dot = document.createElement("span");
-      dot.className = "cal-log-dot";
+      dot.className = cell.hasLog ? "cal-log-dot" : "cal-ovulation-dot";
       btn.appendChild(dot);
     }
 

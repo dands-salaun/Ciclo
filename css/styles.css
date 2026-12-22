@@ -545,7 +545,8 @@ select {
   outline-offset: 1px;
 }
 
-.cal-log-dot {
+.cal-log-dot,
+.cal-ovulation-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -823,7 +824,7 @@ select {
 /* Toast */
 .toast {
   position: fixed;
-  top: calc(68px + env(safe-area-inset-top));
+  top: calc(16px + env(safe-area-inset-top));
   bottom: auto;
   left: 50%;
   transform: translateX(-50%);
@@ -833,7 +834,10 @@ select {
   border-radius: 999px;
   font-size: 0.84rem;
   z-index: 60;
-  max-width: 90%;
+  max-width: calc(100% - 32px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: center;
   pointer-events: none;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
@@ -901,6 +905,7 @@ select {
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px;
+  min-height: 92px;
 }
 
 .status-strip-main {
